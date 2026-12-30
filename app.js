@@ -352,7 +352,7 @@ function drawFloor() {
   // <button> is a tag. Dividing by 15 and 11.25 turns floor plan pixels (1500 x 1125)
   // into percentages, so the map can stretch to fit any screen.
   $("floor").innerHTML =
-    `<svg viewBox="0 0 1500 1125" preserveAspectRatio="none" aria-hidden="true">
+    `<div id="plan"><svg viewBox="0 0 1500 1125" preserveAspectRatio="none" aria-hidden="true">
 <path d="M0 0H1344L1302 63 1150 66 1072 119 967 121 886 68 762 72 649 110 482 100 364 66 283 69 173 131 149 271 221 351V460L0 489Z"/>
 <path d="M1500 124L1425 221 1423 335 1396 401 1397 524 1437 647V790L1350 815 1348 951 1371 1004 1370 1125H1500Z"/>
 <path d="M412 1125L492 1031 628 1028 794 1054V1041L777 1039 772 975 1003 978 1138 1032 1156 1125Z"/>
@@ -363,7 +363,7 @@ ${known
     return `<line x1="${p[0]}" y1="${p[1]}" x2="${p[2]}" y2="${p[3]}"/>`;
   })
   .join("")}</svg><span class="place" style="left:18%;top:17%">Lead<br>cave</span>
-${known.map((r) => `<button class="pin ${shape(r)}" data-r="${esc(r)}" style="--x:${PINS[r][0] / 15}%;--y:${PINS[r][1] / 11.25}%"><b>${esc(r)}</b></button>`).join("")}`;
+${known.map((r) => `<button class="pin ${shape(r)}" data-r="${esc(r)}" style="--x:${PINS[r][0] / 15}%;--y:${PINS[r][1] / 11.25}%"><b>${esc(r)}</b></button>`).join("")}</div>`;
 }
 
 // Stripes for a tag: a gradient that jumps from one color to the next.
@@ -573,6 +573,7 @@ function show() {
     if (PINS[S.sel]) $("floor").scrollIntoView();
     else scrollTo(0, 0);
     reveal();
+    showPin();
     focusView();
   } else scrollTo(0, scrolls[view] || 0);
 }
@@ -591,6 +592,7 @@ function pick(r) {
   pinned = "";
   showOutside = false;
   draw();
+  showPin();
   reveal();
 }
 
@@ -610,6 +612,94 @@ function reveal() {
   const e = $("panel").querySelector(".band") || $("panel").querySelector("h2"),
     below = e.getBoundingClientRect().bottom + 12 - innerHeight;
   if (below > 0) scrollBy(0, below);
+}
+
+// Zooming the map. The plan gets bigger inside #floor, and #floor scrolls, so the browser
+// does the moving around. zoom is 1 when the whole map fits, and 4 at most.
+let zoom = 1;
+
+// Which spot of the plan is at this point of the screen, as fractions of its size.
+function spotAt(x, y) {
+  const q = $("plan").getBoundingClientRect();
+  return [(x - q.x) / q.width, (y - q.y) / q.height];
+}
+
+// Zooms to z, keeping one spot of the plan at the point x, y of the screen.
+function zoomTo(z, x, y, spot = spotAt(x, y)) {
+  const floor = $("floor"),
+    plan = $("plan"),
+    f = floor.getBoundingClientRect();
+  zoom = Math.min(4, Math.max(1, z));
+  plan.style.setProperty("--zoom", zoom);
+  floor.scrollLeft = spot[0] * plan.offsetWidth - (x - f.x);
+  floor.scrollTop = spot[1] * plan.offsetHeight - (y - f.y);
+  $("fit").hidden = zoom === 1;
+}
+
+// If the map is zoomed and the selected tag is out of sight, moves the map to show it.
+function showPin() {
+  const pin = document.querySelector('.pin[aria-pressed="true"]');
+  if (zoom === 1 || !pin) return;
+  const floor = $("floor"),
+    f = floor.getBoundingClientRect(),
+    p = pin.getBoundingClientRect();
+  if (p.left < f.left || p.right > f.right)
+    floor.scrollLeft += p.x + p.width / 2 - (f.x + f.width / 2);
+  if (p.top < f.top || p.bottom > f.bottom)
+    floor.scrollTop += p.y + p.height / 2 - (f.y + f.height / 2);
+}
+
+// Listens for pinches. Runs once. preventDefault() stops the browser from zooming the
+// whole page, and it only works with passive: false.
+function startZoom() {
+  const floor = $("floor"),
+    on = (name, fn) => floor.addEventListener(name, fn, { passive: false }),
+    // Two fingers: how far apart they are, and the point halfway between them.
+    fingers = ([a, b]) => ({
+      apart: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1,
+      x: (a.clientX + b.clientX) / 2,
+      y: (a.clientY + b.clientY) / 2,
+    });
+  let pinch = null; // how things were when the pinch began
+
+  // Touch screens.
+  on("touchstart", (e) => {
+    if (e.touches.length !== 2) return;
+    e.preventDefault();
+    const now = fingers(e.touches);
+    pinch = { zoom, apart: now.apart, spot: spotAt(now.x, now.y) };
+  });
+  on("touchmove", (e) => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    const now = fingers(e.touches);
+    zoomTo((pinch.zoom * now.apart) / pinch.apart, now.x, now.y, pinch.spot);
+  });
+  for (const name of ["touchend", "touchcancel"])
+    on(name, (e) => {
+      if (e.touches.length < 2) pinch = null;
+    });
+
+  // Trackpads. Most browsers report a pinch as a wheel turned with Ctrl held down.
+  on("wheel", (e) => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    const turn = Math.max(-25, Math.min(25, e.deltaY));
+    zoomTo(zoom * Math.exp(-turn / 100), e.clientX, e.clientY);
+  });
+  // Safari on a Mac has its own events for it. On an iPhone they come on top of the
+  // touch events, so leave them alone while pinch is set.
+  let before = 1;
+  on("gesturestart", (e) => {
+    e.preventDefault();
+    before = zoom;
+  });
+  on("gesturechange", (e) => {
+    e.preventDefault();
+    if (!pinch) zoomTo(before * e.scale, e.clientX, e.clientY);
+  });
+
+  $("fit").addEventListener("click", () => zoomTo(1, 0, 0));
 }
 
 // ---------- 7. Starting up ----------
@@ -645,6 +735,7 @@ function start(d) {
   $("hide").checked = S.hide;
   loadLog();
   drawFloor();
+  startZoom();
 
   // We put the scroll position back ourselves, one for each tab.
   history.scrollRestoration = "manual";

@@ -218,12 +218,39 @@ small {
   gap: 28px;
   align-items: start;
 }
+#mapbox {
+  position: relative;
+}
+/* The window onto the map. When the plan inside it is zoomed, this scrolls. */
 #floor {
   position: relative;
   background: var(--mat);
   aspect-ratio: 4/3;
-  overflow: hidden;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* One finger scrolls as usual. app.js handles two. */
+  touch-action: pan-x pan-y;
   cursor: pointer;
+}
+#floor::-webkit-scrollbar {
+  display: none;
+}
+/* The map itself. app.js sets --zoom, from 1 to 4. Tags grow too, but only by half. */
+#plan {
+  --big: min(var(--zoom, 1), 1.5);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% * var(--zoom, 1));
+  height: calc(100% * var(--zoom, 1));
+  overflow: hidden;
+}
+#fit {
+  position: absolute;
+  z-index: 4;
+  right: 8px;
+  bottom: 8px;
 }
 #floor svg {
   position: absolute;
@@ -261,7 +288,7 @@ small {
   position: absolute;
   left: var(--x);
   top: var(--y);
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(var(--big));
   width: var(--w);
   height: var(--h);
   min-height: 0;
@@ -311,8 +338,8 @@ small {
 .pin[aria-pressed="true"] {
   --w: 62px;
   --h: 46px;
-  left: clamp(36px, var(--x), 100% - 36px);
-  top: clamp(28px, var(--y), 100% - 28px);
+  left: clamp(36px * var(--big), var(--x), 100% - 36px * var(--big));
+  top: clamp(28px * var(--big), var(--y), 100% - 28px * var(--big));
   border-radius: 6px;
   opacity: 1;
   z-index: 2;

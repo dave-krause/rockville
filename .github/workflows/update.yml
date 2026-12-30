@@ -4,8 +4,8 @@ name: Update site
 
 # WHEN to run
 on:
-  schedule: # every day at 5:17 AM Eastern
-    - cron: "17 5 * * *" # minute, hour, day of month, month, day of week
+  schedule: # every day at 6:00 AM Eastern
+    - cron: "0 6 * * *" # minute, hour, day of month, month, day of week
       timezone: "America/New_York"
   push: # whenever you push to main
     branches: [main]

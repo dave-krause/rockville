@@ -722,9 +722,16 @@ function start(d) {
   D = d;
   S.sel = D.ropes[0];
   $("lo").innerHTML = $("hi").innerHTML = D.grades.map(opt).join("");
-  // The date in the footer. Adding noon avoids time zones showing the day before.
+  // The dates in the footer. Adding noon avoids time zones showing the day before.
+  // D.changes lists the differences found in the gym's sheet, newest first.
+  const date = (s) =>
+      new Date(s + "T12:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }),
+    last = D.changes?.[0];
   $("when").textContent =
-    `Routes as posted on ${new Date(D.checked + "T12:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.`;
+    (last
+      ? `Last route change detected ${date(last.date)}.`
+      : `No route changes detected since tracking began on ${date(D.since || D.checked)}.`) +
+    ` Gym's sheet last checked ${date(D.checked)}.`;
   resetFilters();
   // Bring back the choices saved last time, checking each one, because a saved grade
   // or line may no longer exist.

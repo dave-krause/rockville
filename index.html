@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Rockville Wall Map</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="in">
+        <h1>Rockville Wall Map</h1>
+        <div class="seg" id="views" role="group" aria-label="View">
+          <button data-v="map">Map</button><button data-v="list">List</button>
+        </div>
+      </div>
+    </header>
+    <main class="in">
+      <div id="f">
+        <div class="seg" id="type" role="group" aria-label="Belay type">
+          <button data-v="">All</button><button data-v="A">Auto belay</button
+          ><button data-v="R">Rope</button>
+        </div>
+        <label>Easiest<select id="lo"></select></label
+        ><label>Hardest<select id="hi"></select></label
+        ><label>Hold color<select id="col"></select></label>
+      </div>
+      <p id="status">
+        <span id="count" aria-live="polite">Loading routes…</span
+        ><button id="reset">Reset filters</button>
+      </p>
+      <div id="mapv">
+        <div id="floor"></div>
+        <div id="panel" aria-live="polite"></div>
+      </div>
+      <div id="listv" hidden>
+        <div class="seg" id="by" role="group" aria-label="List order">
+          <button data-v="rope">By rope</button><button data-v="grade">By grade</button>
+        </div>
+        <div id="rows"></div>
+      </div>
+    </main>
+    <footer class="in">
+      <span id="when"></span> Source:
+      <a href="https://www.rockvilleclimbing.com/routes/#current-routes"
+        >Rockville Climbing Center routes page</a
+      >. Map redrawn from the gym's floor plan, not to scale. Unofficial; the tag on the wall wins.
+    </footer>
+    <script src="app.js"></script>
+  </body>
+</html>

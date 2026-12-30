@@ -51,8 +51,8 @@ jobs:
           cp index.html style.css app.js routes.json _site/
 
       - name: Package them
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
 
       - name: Publish
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

@@ -126,7 +126,7 @@ const colorName = (c) => COLORS[c]?.[0] || c,
 // D is the data from routes.json. It is empty until the file has loaded.
 // S is what the person chose, and it is remembered for next time:
 //   type (belay: "" = all, "A" = auto, "R" = rope), hide (is "Hide sent" on),
-//   by (list order: "rope" or "grade") and sel (the selected line).
+//   by (list order: "rope" or "grade") and sel (the selected line, "" = none).
 let D,
   S = { type: "", hide: true, by: "rope", sel: "" };
 
@@ -398,6 +398,10 @@ const band = (t) =>
 
 // The routes of the selected line, under the map or beside it on a wide screen.
 function drawPanel() {
+  if (!S.sel) {
+    $("panel").innerHTML = `<p class="note">Tap a line on the map to see its routes.</p>`;
+    return;
+  }
   const r = S.sel,
     routes = routesOn(r),
     first = routes.filter((t) => keyOf(t) === pinned),
@@ -585,7 +589,7 @@ function focusView() {
   e?.focus({ preventScroll: true });
 }
 
-// Selects a line on the map.
+// Selects a line on the map. pick("") selects nothing.
 function pick(r) {
   S.sel = r;
   pinned = "";
@@ -608,8 +612,9 @@ function openRoute(k) {
 
 // Scrolls down just enough to see the first route, if it is below the screen.
 function reveal() {
-  const e = $("panel").querySelector(".band") || $("panel").querySelector("h2"),
-    below = e.getBoundingClientRect().bottom + 12 - innerHeight;
+  const e = $("panel").querySelector(".band") || $("panel").querySelector("h2");
+  if (!e) return; // no line is selected
+  const below = e.getBoundingClientRect().bottom + 12 - innerHeight;
   if (below > 0) scrollBy(0, below);
 }
 
@@ -720,7 +725,6 @@ function resetFilters() {
 // Runs once, when the route data has arrived.
 function start(d) {
   D = d;
-  S.sel = D.ropes[0];
   $("lo").innerHTML = $("hi").innerHTML = D.grades.map(opt).join("");
   // The dates in the footer. Adding noon avoids time zones showing the day before.
   // D.changes lists the differences found in the gym's sheet, newest first.
@@ -745,7 +749,7 @@ function start(d) {
       if (["", "A", "R"].includes(s.type)) S.type = s.type;
       if (s.by === "grade") S.by = "grade";
       if (s.hide === false) S.hide = false;
-      if (D.ropes.includes(s.sel)) S.sel = s.sel;
+      if (s.sel === "" || D.ropes.includes(s.sel)) S.sel = s.sel;
     }
   } catch {}
   $("hide").checked = S.hide;
@@ -795,22 +799,23 @@ function start(d) {
     });
 
   // The map listens for clicks and nothing else, so a swipe that starts on it scrolls
-  // the page as usual. A click picks the nearest line, because the tags are small.
+  // the page as usual. A click on a tag selects its line, and a click anywhere else
+  // selects nothing.
   $("floor").addEventListener("click", (e) => {
-    // e.detail is 0 when the "click" came from the keyboard. Then we know the exact tag.
-    let r = e.detail === 0 && e.target.closest(".pin")?.dataset.r;
-    if (!r) {
-      let best = Infinity;
-      all(".pin", (p) => {
+    let pin = e.target.closest(".pin");
+    if (!pin) {
+      // The dots are too small for a finger, so a click up to 10 pixels away still counts.
+      let best = 10;
+      all('.pin.dot[aria-pressed="false"]', (p) => {
         const q = p.getBoundingClientRect(),
-          far = Math.hypot(q.x + q.width / 2 - e.clientX, q.y + q.height / 2 - e.clientY);
-        if (far < best) {
+          far = Math.hypot(q.x + q.width / 2 - e.clientX, q.y + q.height / 2 - e.clientY) - q.width / 2;
+        if (far <= best) {
           best = far;
-          r = p.dataset.r;
+          pin = p;
         }
       });
     }
-    if (r) pick(r);
+    pick(pin ? pin.dataset.r : "");
   });
 
   $("panel").addEventListener("click", (e) => {

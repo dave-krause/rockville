@@ -319,13 +319,12 @@ function byDay() {
 // hidden(t): is it hidden because it is skipped, or sent while "Hide sent" is on?
 function inRange(t) {
   // D.grades is in order from easiest to hardest, so a grade's position in that list
-  // tells us how hard it is. Math.min and Math.max allow for Easiest and Hardest being
-  // picked the wrong way round.
+  // tells us how hard it is. fixRange() keeps Easiest from being above Hardest.
   const G = D.grades,
     g = G.indexOf(t[1]),
     a = G.indexOf($("lo").value),
     b = G.indexOf($("hi").value);
-  return g >= Math.min(a, b) && g <= Math.max(a, b) && t[0].startsWith(S.type);
+  return g >= a && g <= b && t[0].startsWith(S.type);
 }
 const hidden = (t) => isSkipped(t) || (S.hide && resultOf(t) === "sent"),
   // For sort(): puts routes in order from easiest to hardest.
@@ -704,6 +703,13 @@ function startZoom() {
 
 // ---------- 7. Starting up ----------
 
+// Keeps Hardest at or above Easiest. changed is the menu that was just used, "lo" or "hi".
+// If the two have crossed, the other menu moves to match it.
+function fixRange(changed) {
+  if ($("lo").selectedIndex > $("hi").selectedIndex)
+    $(changed === "lo" ? "hi" : "lo").value = $(changed).value;
+}
+
 // Sets every filter back to "show everything". It doesn't redraw; the caller does that.
 function resetFilters() {
   $("lo").value = D.grades[0];
@@ -726,6 +732,9 @@ function start(d) {
     const s = JSON.parse(localStorage.getItem(FILTER_KEY));
     if (s) {
       for (const i of ["lo", "hi"]) if (D.grades.includes(s[i])) $(i).value = s[i];
+      // Choices saved by an older version may be the wrong way round, so swap them.
+      if ($("lo").selectedIndex > $("hi").selectedIndex)
+        [$("lo").value, $("hi").value] = [$("hi").value, $("lo").value];
       if (["", "A", "R"].includes(s.type)) S.type = s.type;
       if (s.by === "grade") S.by = "grade";
       if (s.hide === false) S.hide = false;
@@ -753,7 +762,11 @@ function start(d) {
     }
   });
 
-  for (const i of ["lo", "hi"]) $(i).addEventListener("change", draw);
+  for (const i of ["lo", "hi"])
+    $(i).addEventListener("change", () => {
+      fixRange(i);
+      draw();
+    });
   $("hide").addEventListener("change", () => {
     S.hide = $("hide").checked;
     draw();

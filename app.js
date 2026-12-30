@@ -780,6 +780,22 @@ function start(d) {
   });
 }
 
+// The theme button. With no saved choice, the page follows the device's setting.
+const root = document.documentElement,
+  deviceDark = matchMedia("(prefers-color-scheme: dark)"),
+  isDark = () => (root.dataset.theme ? root.dataset.theme === "dark" : deviceDark.matches),
+  labelTheme = () => ($("theme").textContent = isDark() ? "Light mode" : "Dark mode");
+
+$("theme").addEventListener("click", () => {
+  root.dataset.theme = isDark() ? "light" : "dark";
+  labelTheme();
+  try {
+    localStorage.setItem("rockville-theme", root.dataset.theme);
+  } catch {}
+});
+deviceDark.addEventListener("change", labelTheme);
+labelTheme();
+
 // ---------- 8. Load the data ----------
 //
 // fetch() asks for the file and the page carries on while it waits. Each .then() runs

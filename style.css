@@ -63,6 +63,9 @@ header .in {
   align-items: center;
   justify-content: space-between;
 }
+#theme {
+  margin-left: auto;
+}
 h1 {
   font-size: clamp(32px, 5vw, 42px);
   font-weight: 700;

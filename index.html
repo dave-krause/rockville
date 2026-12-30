@@ -8,12 +8,19 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap"
     />
+    <script>
+      try {
+        const t = localStorage.getItem("rockville-theme");
+        if (t) document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <header>
       <div class="in">
         <h1>Rockville Routes</h1>
+        <button id="theme"></button>
         <nav id="tabs" aria-label="Views">
           <a href="#map">Map</a><a href="#list">List</a><a href="#log">Log</a>
         </nav>

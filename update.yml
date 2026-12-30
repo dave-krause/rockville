@@ -1,0 +1,58 @@
+# Publishes the site, and refreshes the route data every morning.
+# GitHub looks for files like this one in the .github/workflows folder.
+name: Update site
+
+# WHEN to run
+on:
+  schedule: # every day at 5:17 AM Eastern
+    - cron: "17 5 * * *" # minute, hour, day of month, month, day of week
+      timezone: "America/New_York"
+  push: # whenever you push to main
+    branches: [main]
+  workflow_dispatch: # when you click "Run workflow" on the Actions tab
+
+# WHAT it may do
+permissions:
+  contents: write # save the new routes.json to the repository
+  pages: write # publish the site
+  id-token: write # prove to GitHub Pages where the site came from
+
+# Never run two at once
+concurrency:
+  group: site
+
+# THE WORK, on a temporary computer that GitHub lends you
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Copy the repository onto this computer
+        uses: actions/checkout@v6
+
+      - name: Read the gym's sheet
+        if: github.event_name != 'push' # a push only needs publishing
+        run: python3 fetch_routes.py routes.json
+
+      - name: Commit the new data, if it changed
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add routes.json
+          git diff --cached --quiet || git commit -m "Update routes"
+          git push
+
+      - name: Gather the files the site needs
+        run: |
+          mkdir _site
+          cp index.html style.css app.js routes.json _site/
+
+      - name: Package them
+        uses: actions/upload-pages-artifact@v4
+
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v4

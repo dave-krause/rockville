@@ -9,8 +9,10 @@ as a map and as a list. An unofficial learning project.
 | `style.css` | How it looks: colors, sizes and layout |
 | `app.js` | What it does: loads the routes, draws them and reacts to taps |
 | `routes.json` | The route data: rope, grade and hold color for each route |
+| `fetch_routes.py` | Reads the gym's public sheet and writes `routes.json` |
+| `.github/workflows/update.yml` | Runs that script every morning on GitHub and publishes the site |
 
-The route data is a snapshot from December 30, 2026. It does not update itself yet.
+The route data updates itself every morning at about 5:17 AM Eastern.
 
 Source: the [gym's routes page](https://www.rockvilleclimbing.com/routes/#current-routes).
 The tag on the wall wins.

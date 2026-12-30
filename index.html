@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Rockville Routes Explorer</title>
+    <title>Rockville Routes</title>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link
       rel="stylesheet"
@@ -13,36 +13,50 @@
   <body>
     <header>
       <div class="in">
-        <h1>Rockville Routes Explorer</h1>
-        <div class="seg" id="views" role="group" aria-label="View">
-          <button data-v="map">Map</button><button data-v="list">List</button>
-        </div>
+        <h1>Rockville Routes</h1>
+        <nav id="tabs" aria-label="Views">
+          <a href="#map">Map</a><a href="#list">List</a><a href="#log">Log</a>
+        </nav>
       </div>
     </header>
     <main class="in">
-      <div id="f">
-        <div class="seg" id="type" role="group" aria-label="Belay type">
-          <button data-v="">All</button><button data-v="A">Auto belay</button
+      <!-- Map and List share these filters. The Log tab hides them. -->
+      <div id="filters">
+        <label>Easiest<select id="lo"></select></label>
+        <label>Hardest<select id="hi"></select></label>
+        <div class="seg" id="type" role="group" aria-label="Belay">
+          <button data-v="">All</button><button data-v="A">Auto</button
           ><button data-v="R">Rope</button>
         </div>
-        <label>Easiest<select id="lo"></select></label
-        ><label>Hardest<select id="hi"></select></label
-        ><label>Hold color<select id="col"></select></label>
+        <label class="check"><input type="checkbox" id="hide" checked />Hide sent</label>
       </div>
       <p id="status">
         <span id="count" aria-live="polite">Loading routes…</span
-        ><button id="reset">Reset filters</button>
+        ><button id="reset" class="plain" hidden>Reset filters</button>
       </p>
-      <div id="mapv">
+
+      <section id="mapview" aria-label="Map" hidden>
         <div id="floor"></div>
-        <div id="panel" aria-live="polite"></div>
-      </div>
-      <div id="listv" hidden>
-        <div class="seg" id="by" role="group" aria-label="List order">
-          <button data-v="rope">By rope</button><button data-v="grade">By grade</button>
+        <div id="panel"></div>
+      </section>
+
+      <section id="listview" aria-label="List" hidden>
+        <div class="seg" id="by" role="group" aria-label="Sort the list">
+          <button data-v="rope">By line</button><button data-v="grade">By grade</button>
         </div>
         <div id="rows"></div>
-      </div>
+      </section>
+
+      <section id="logview" aria-label="Log" hidden>
+        <div id="logbar">
+          <button id="copy">Copy log</button><button id="clear">Clear log</button>
+        </div>
+        <div id="byhand" hidden>
+          <label for="logtext">Your browser blocked copying. Copy the text from here:</label>
+          <textarea id="logtext" rows="10" readonly></textarea>
+        </div>
+        <div id="entries"></div>
+      </section>
     </main>
     <footer class="in">
       <span id="when"></span> Source:
@@ -50,6 +64,10 @@
         >Rockville Climbing Center routes page</a
       >. Map redrawn from the gym's floor plan. Unofficial - built by gym member.
     </footer>
+    <!-- Short messages, with Undo when there is something to undo. -->
+    <div id="toast">
+      <span id="said" role="status"></span><button id="undo" hidden>Undo</button>
+    </div>
     <script src="app.js"></script>
   </body>
 </html>
